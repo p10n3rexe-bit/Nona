@@ -10,7 +10,7 @@ KEY_VARIABLES = {
     "nara": "NARA_ROUTER_API_KEYS", "hub": "AIHUBMIX_API_KEYS",
     "aether": "AETHERCOMPUTEE_API_KEYS", "million": "MILLIONSEEK_API_KEYS",
     "silvr": "SILVR_AI_API_KEYS", "infer": "INFERWAY_API_KEYS",
-    "kit": "KITANI_API_KEYS", "forty": "FORTYTWO_API_KEYS",
+    "forty": "FORTYTWO_API_KEYS",
 }
 
 

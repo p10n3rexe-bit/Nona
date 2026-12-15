@@ -350,7 +350,7 @@ class BotService:
             item = await one(conn, """SELECT k.*,g.cooldown,g.locked,g.remaining,g.reviewed,g.rules AS gr
                 FROM api_keys k JOIN quota_groups g ON g.provider=k.provider AND g.name=k.group_name
                 WHERE k.id=? AND k.status<>'deleted'""", (identifier,))
-            if not item:
+            if not item or item["provider"] not in PROVIDERS:
                 raise ValueError
             count = await one(conn, """SELECT count(*),coalesce(sum(input_tokens+output_tokens),0),coalesce(sum(credits),0)
                 FROM usage_records WHERE provider=? AND group_name=? AND created>=?""",
@@ -382,7 +382,7 @@ class BotService:
         status = {"enable": "enabled", "disable": "disabled", "delete": "deleted"}[action]
         async with self.db.connect(True) as conn:
             item = await one(conn, "SELECT provider FROM api_keys WHERE id=? AND status<>'deleted'", (identifier,))
-            if not item:
+            if not item or item["provider"] not in PROVIDERS:
                 raise ValueError
             await conn.execute("""UPDATE api_keys SET status=?,secret=CASE WHEN ?='deleted' THEN NULL ELSE secret END
                                   WHERE id=?""", (status, status, identifier))

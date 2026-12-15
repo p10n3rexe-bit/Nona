@@ -6,6 +6,7 @@ import re
 import httpx
 from cryptography.fernet import InvalidToken
 
+from .catalog import PROVIDERS
 from .db import audit, dump, now, one
 from .providers import UpstreamError
 
@@ -30,6 +31,8 @@ class Keys:
         raise InvalidToken
 
     async def add(self, provider, key, label="Ключ", group="default", admin=None):
+        if provider not in PROVIDERS:
+            raise ValueError("Провайдер недоступен")
         if (not isinstance(key, str) or not 8 <= len(key) <= 4096
                 or not key.isascii() or any(not 33 <= ord(c) <= 126 for c in key)
                 or not isinstance(label, str) or not LABEL.fullmatch(label)
@@ -66,8 +69,8 @@ class Keys:
     async def validate(self, identifier, admin=None):
         async with self.db.connect() as conn:
             row = await one(conn, "SELECT * FROM api_keys WHERE id=? AND secret IS NOT NULL", (identifier,))
-        if not row:
-            return "Ключ удалён или не существует."
+        if not row or row["provider"] not in PROVIDERS:
+            return "Ключ недоступен."
         try:
             catalog = await self.providers[row["provider"]].validate_key(self.decrypt(row["secret"]))
             checked, error = (1, None) if catalog else (0, "В каталоге нет утверждённых ID")

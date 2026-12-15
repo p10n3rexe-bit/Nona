@@ -4,7 +4,7 @@ from .db import dump
 
 MODELS = [
     "Auto", "GLM 5.3 Flash", "Kimi K3", "GPT 6 Luna", "DeepSeek 4.1 Flash",
-    "Gemini 4 Hydrogen", "Kimi k3.1 pro", "Qwen4 35B-A3B", "Qwen4 35B-A3B Uncensored",
+    "Gemini 4 Hydrogen", "Kimi k3.1 pro", "Qwen4 35B-A3B Uncensored",
 ]
 PROVIDERS = {
     "nara": ("Nara Router", "https://router.bynara.id/v1"),
@@ -13,7 +13,6 @@ PROVIDERS = {
     "million": ("100milionseek", "https://100milionseek.top/v1"),
     "silvr": ("SilvR AI", "https://api.silvrai.net/v1"),
     "infer": ("Inferway", "https://api.inferway.ai/v1"),
-    "kit": ("Kitani", "https://api.kitani.ai/v1"),
     "forty": ("Fortytwo Engine", "https://api.fortytwo.network/v1"),
 }
 
@@ -75,13 +74,9 @@ ROUTES = {route.id: route for route in [
           "conditional", verified=False),
     Route("silvr-kimi", "silvr", MODELS[6], "kimi-k3-1-pro", 10, 1000000, 0,
           "conditional", verified=False),
-    Route("kit-qwen", "kit", MODELS[7], "qwen/qwen4-35b-a3b", 10, 32768, 4096,
-          "conditional", {"rpm": 20, "rpd": 200}, include_usage=True),
-    Route("infer-qwen-u", "infer", MODELS[8], "qwen/qwen4-35b-a3b-uncensored", 10,
+    Route("infer-qwen-u", "infer", MODELS[7], "qwen/qwen4-35b-a3b-uncensored", 10,
           1048576, 262144, "conditional", {"tpd": 2000000}, include_usage=True,
           quota_scope="account_model"),
-    Route("kit-qwen-u", "kit", MODELS[8], "qwen/qwen4-35b-a3b-uncensored", 20, 32768, 4096,
-          "conditional", {"rpm": 20, "rpd": 200}, include_usage=True),
 ]}
 
 

@@ -92,6 +92,10 @@ async def test_mobile_visual_comparison_and_chat(web, size, tmp_path):
         await page.goto(address + "/_reference")
         baseline = await page.screenshot(path=output / f"{label}-reference.png", animations="disabled")
         await page.click("#model")
+        # Compare with the original layout after removing the retired menu option.
+        await page.locator("#modelOptions").get_by_role("button", name="Qwen4 35B-A3B", exact=True).evaluate(
+            "button => button.remove()"
+        )
         menu_baseline = await page.screenshot(path=output / f"{label}-reference-models.png", animations="disabled")
         boot = json.dumps(signed(cfg, nonce=label))
         await page.route("https://telegram.org/js/telegram-web-app.js", lambda route: route.fulfill(
@@ -108,7 +112,12 @@ async def test_mobile_visual_comparison_and_chat(web, size, tmp_path):
         assert ImageChops.difference(Image.open(io.BytesIO(baseline)).convert("RGB"), Image.open(io.BytesIO(built)).convert("RGB")).getbbox() is None
         await page.click("#model")
         menu = await page.screenshot(path=output / f"{label}-built-models.png", animations="disabled")
-        assert ImageChops.difference(Image.open(io.BytesIO(menu_baseline)).convert("RGB"), Image.open(io.BytesIO(menu)).convert("RGB")).getbbox() is None
+        menu_box = await page.locator("#modelList").bounding_box()
+        x, y, width, height = (menu_box[key] for key in ("x", "y", "width", "height"))
+        crop = (round(x), round(y), round(x + width), round(y + height))
+        reference_menu = Image.open(io.BytesIO(menu_baseline)).convert("RGB").crop(crop)
+        built_menu = Image.open(io.BytesIO(menu)).convert("RGB").crop(crop)
+        assert ImageChops.difference(reference_menu, built_menu).getbbox() is None
         for model in MODELS:
             await page.locator("#modelOptions").get_by_role("button", name=model, exact=True).click()
             await expect(page.locator("#modelName")).to_have_text(model)

@@ -160,7 +160,7 @@ async def test_images_paid_and_routing(running):
     svc, client, calls = running
     await approve(svc)
     await configured(svc)
-    await configured(svc, "kit-qwen", "kit-account")
+    await configured(svc, "infer-qwen-u", "infer-account")
     await configured(svc, "hub-kimi", "funded-account")
     headers = await authenticate(client, svc.cfg)
     image = io.BytesIO()

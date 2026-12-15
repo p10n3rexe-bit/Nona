@@ -45,7 +45,7 @@ async def test_bot_approval_and_key_management(running):
     assert svc.bot.edit_message_reply_markup.called
     assert svc.bot.set_chat_menu_button.call_args.kwargs["menu_button"].type == "default"
 
-    bot.pending[ADMIN] = ("secret", ("kit", "Main", "account"), now() + 10)
+    bot.pending[ADMIN] = ("secret", ("infer", "Main", "account"), now() + 10)
     incoming = SimpleNamespace(from_user=sender(ADMIN), chat=SimpleNamespace(id=ADMIN), answer=AsyncMock(),
                                delete=AsyncMock(), text="private-key-for-testing")
     await bot.secret_input(incoming)
