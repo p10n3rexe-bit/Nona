@@ -1,0 +1,18 @@
+#shell{display:contents}
+main{height:var(--app-height,100dvh)}
+header{padding-top:max(env(safe-area-inset-top,0px),var(--app-top,0px))}
+.composer{padding-bottom:calc(var(--composer-pad,clamp(12px,4.3cqw,24px)) + max(env(safe-area-inset-bottom,0px),var(--app-bottom,0px)))}
+.panel,.settings-view{padding-top:calc(20px + max(env(safe-area-inset-top,0px),var(--app-top,0px)))}
+.settings-view{padding-top:calc(22px + max(env(safe-area-inset-top,0px),var(--app-top,0px)))}
+.model-list{margin-top:var(--app-top,0px)}
+.assistant{overflow-wrap:anywhere}
+.assistant pre{overflow:auto;background:#202125;border-radius:10px;padding:12px;white-space:pre}
+.assistant code{font-family:ui-monospace,monospace}
+.assistant a{color:#b5c8ff}
+.file-list{display:flex;flex-wrap:wrap;gap:4px;max-height:90px;overflow:auto}
+.file-list button,.attachment{color:#a6a7ab;padding:2px 6px;font-size:12px}
+#history .history-item{display:flex;align-items:center}
+#history .history-item>button:first-child{min-width:0;flex:1}
+#history .history-item>button+button{width:auto;padding-inline:5px}
+#gate strong{padding-inline:18px}
+@media(max-height:500px){.composer{--composer-pad:8px}}
