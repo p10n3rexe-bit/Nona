@@ -288,15 +288,27 @@ class BotService:
             scope, identifier = args[:2]
             if action == "priority":
                 instructions = "Введите приоритет от 0 до 1000. Меньшее число обслуживается раньше."
+            elif action == "group":
+                instructions = (
+                    'Лимиты группы ключей. Обязательные поля: rpm, parallel и free_only.\n'
+                    'Если проверены условия использования и аккаунт не может списать платный баланс, '
+                    'пример ввода: {"rpm":10,"tpd":50000,"parallel":1,"free_only":1}.\n'
+                    'При free_only:0 укажите budget в микродолларах USD за месяц, а input_rate и output_rate '
+                    'в микродолларах USD за 1 млн токенов. Для 100milionseek добавьте remaining из кабинета. '
+                    'Для разблокировки после 402/403 отправьте актуальные настройки снова.\n'
+                    'Дополнительные поля: ' + ", ".join(sorted(RULE_FIELDS - {
+                        "rpm", "parallel", "budget", "input_rate", "output_rate",
+                    })) + "."
+                )
             else:
-                instructions = ('Отправьте JSON с лимитами. Пример {"rpm":10,"tpd":50000,"parallel":1}. '
-                                'Поля: ' + ", ".join(sorted(RULE_FIELDS)) + ". "
-                                "budget — микродоллары USD в месяц, input_rate/output_rate — микродоллары USD за 1 млн токенов.")
-                if action == "group":
-                    instructions += ("\nУкажите free_only:1 только после проверки аккаунта, региона, "
-                                     "разрешения на запросы пользователей и отсутствия перехода на платный баланс. "
-                                     "Для 100milionseek добавьте remaining из кабинета. Для разблокировки после 402/403 "
-                                     "отправьте актуальную конфигурацию снова.")
+                level = {"p": "провайдера/IP", "k": "одного ключа", "r": "маршрута"}[scope]
+                fields = RULE_FIELDS - {"budget", "input_rate", "output_rate"}
+                instructions = (
+                    f'Лимиты {level}. Отправьте JSON, например '
+                    '{"rpm":10,"tpd":50000,"parallel":1}.\n'
+                    'Поля: ' + ", ".join(sorted(fields)) + ".\n"
+                    'Поле free_only задаётся в карточке ключа через «Настроить лимиты группы».'
+                )
             await self.prompt(cb, actor, action, (scope, identifier), instructions)
         elif action in ("limits", "stats", "health"):
             await self.overview(cb, action)
@@ -482,6 +494,15 @@ class BotService:
                 return
             scope, identifier = value
             table = {"k": "api_keys", "p": "providers", "r": "model_routes", "g": "quota_groups"}[scope]
+            if stage != "priority":
+                settings = rules_from(text)
+                if stage == "rules" and "free_only" in settings:
+                    self.pending[actor] = item
+                    await message.answer(
+                        'Отправьте этот JSON без free_only. Для free_only откройте карточку ключа '
+                        'и нажмите «Настроить лимиты группы». Можно повторить ввод или отправить /cancel.'
+                    )
+                    return
             async with self.db.connect(True) as conn:
                 if stage == "priority":
                     number = int(text)
@@ -489,7 +510,6 @@ class BotService:
                         raise ValueError
                     await conn.execute(f"UPDATE {table} SET priority=? WHERE id=?", (number, identifier))
                 else:
-                    settings = rules_from(text)
                     if stage == "group":
                         free = settings.pop("free_only", None)
                         remaining = settings.pop("remaining", None)

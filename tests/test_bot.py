@@ -60,3 +60,35 @@ async def test_bot_approval_and_key_management(running):
         audit = await all_rows(conn, "SELECT action FROM admin_audit ORDER BY id")
     assert tuple(row) == ("deleted", None)
     assert {"access.approved","access.revoked","key.add","key.disable","key.delete"} <= {r[0] for r in audit}
+
+
+async def test_free_only_requires_group_form(running):
+    svc, _, _ = running
+    bot = BotService(svc)
+    identifier = await svc.keys.add("nara", "test-nara-key")
+    message = SimpleNamespace(
+        from_user=sender(ADMIN), chat=SimpleNamespace(id=ADMIN), answer=AsyncMock(),
+        text='{"rpm":1,"tpd":20000,"parallel":1,"free_only":1}',
+    )
+    callback = SimpleNamespace(message=message)
+    await bot.action(callback, ADMIN, "rules", ["p", "nara"])
+    assert "Лимиты провайдера/IP" in message.answer.call_args.args[0]
+    await bot.input(message)
+    assert "Настроить лимиты группы" in message.answer.call_args.args[0]
+    assert ADMIN in bot.pending
+
+    message.text = '{"rpm":1,"tpd":20000,"parallel":1}'
+    await bot.input(message)
+    assert message.answer.call_args.args[0] == "Настройки сохранены."
+    async with svc.db.connect() as conn:
+        group = await one(conn, "SELECT reviewed FROM quota_groups WHERE provider='nara'")
+    assert group[0] == 0
+
+    await bot.action(callback, ADMIN, "group", ["g", str(identifier)])
+    assert '"free_only":1' in message.answer.call_args.args[0]
+    message.text = '{"rpm":1,"tpd":20000,"parallel":1,"free_only":1}'
+    await bot.input(message)
+    assert message.answer.call_args.args[0] == "Настройки сохранены."
+    async with svc.db.connect() as conn:
+        group = await one(conn, "SELECT reviewed,free_only FROM quota_groups WHERE provider='nara'")
+    assert tuple(group) == (1, 1)
